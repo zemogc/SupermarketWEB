@@ -27,6 +27,41 @@ public class DisplayFormatTests
     }
 }
 
+public class LocalTimeTests
+{
+    // UTC-4 con horario de verano (UTC-3) que empieza el 10 de marzo a las 00:00, como en America/Santiago.
+    private static readonly TimeZoneInfo MidnightDstZone = TimeZoneInfo.CreateCustomTimeZone(
+        "Test-04-medianoche",
+        TimeSpan.FromHours(-4),
+        "UTC-4 con verano a medianoche",
+        "UTC-4",
+        "UTC-3",
+        [
+            TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+                DateTime.MinValue.Date,
+                DateTime.MaxValue.Date,
+                TimeSpan.FromHours(1),
+                TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 0, 0, 0), 3, 10),
+                TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 1, 0, 0), 11, 3)),
+        ]);
+
+    [Fact]
+    public void StartOfDayUtc_OnTheDayDaylightSavingTimeStartsAtMidnight_IsWhenTheClockJumps()
+    {
+        var timeProvider = new ZoneTimeProvider(MidnightDstZone);
+
+        // El reloj pasa de 23:59:59 (UTC-4) a 01:00 (UTC-3): el día empieza a las 04:00 UTC.
+        Assert.Equal(new DateTime(2027, 3, 10, 4, 0, 0, DateTimeKind.Utc), timeProvider.StartOfDayUtc(new DateOnly(2027, 3, 10)));
+        Assert.Equal(new DateTime(2027, 3, 9, 4, 0, 0, DateTimeKind.Utc), timeProvider.StartOfDayUtc(new DateOnly(2027, 3, 9)));
+        Assert.Equal(new DateTime(2027, 3, 11, 3, 0, 0, DateTimeKind.Utc), timeProvider.StartOfDayUtc(new DateOnly(2027, 3, 11)));
+    }
+
+    private sealed class ZoneTimeProvider(TimeZoneInfo zone) : TimeProvider
+    {
+        public override TimeZoneInfo LocalTimeZone => zone;
+    }
+}
+
 public class ProductValidationTests
 {
     private static List<ValidationResult> Validate(object model)

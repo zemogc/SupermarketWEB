@@ -11,8 +11,22 @@ public static class LocalTime
     /// <summary>
     /// Instante UTC en el que empieza el día local indicado.
     /// </summary>
-    public static DateTime StartOfDayUtc(this TimeProvider timeProvider, DateOnly day) =>
-        TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), timeProvider.LocalTimeZone);
+    /// <remarks>
+    /// Donde el horario de verano empieza a medianoche (p. ej. America/Santiago), las 00:00 de ese día
+    /// no existen: el día empieza cuando el reloj salta, con la diferencia horaria que regía antes.
+    /// </remarks>
+    public static DateTime StartOfDayUtc(this TimeProvider timeProvider, DateOnly day)
+    {
+        var zone = timeProvider.LocalTimeZone;
+        var midnight = day.ToDateTime(TimeOnly.MinValue);
+
+        if (!zone.IsInvalidTime(midnight))
+        {
+            return TimeZoneInfo.ConvertTimeToUtc(midnight, zone);
+        }
+
+        return DateTime.SpecifyKind(midnight - zone.GetUtcOffset(midnight.AddTicks(-1)), DateTimeKind.Utc);
+    }
 
     public static DateTime ToLocal(this TimeProvider timeProvider, DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), timeProvider.LocalTimeZone);
