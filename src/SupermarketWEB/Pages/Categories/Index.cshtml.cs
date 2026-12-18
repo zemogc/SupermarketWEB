@@ -18,8 +18,8 @@ public class IndexModel(SupermarketContext context) : PageModel
 
         if (!string.IsNullOrWhiteSpace(Search))
         {
-            var term = Search.Trim().ToLower();
-            query = query.Where(c => c.Name.ToLower().Contains(term));
+            var term = Search.Trim().ToLowerInvariant();
+            query = query.Where(c => SupermarketContext.UnicodeLower(c.Name).Contains(term));
         }
 
         Categories = await query

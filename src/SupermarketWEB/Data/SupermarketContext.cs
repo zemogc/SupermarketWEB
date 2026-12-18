@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SupermarketWEB.Infrastructure;
 using SupermarketWEB.Models;
 
 namespace SupermarketWEB.Data;
@@ -23,8 +24,20 @@ public class SupermarketContext(DbContextOptions<SupermarketContext> options) : 
 
     public DbSet<Supplier> Suppliers => Set<Supplier>();
 
+    /// <summary>
+    /// Minúsculas Unicode en SQL (<see cref="UnicodeLowerInterceptor"/>): para buscar sin distinguir
+    /// mayúsculas también en letras con tilde. Solo se usa dentro de consultas.
+    /// </summary>
+    public static string UnicodeLower(string value) => throw new NotSupportedException("Solo se usa dentro de consultas.");
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder.AddInterceptors(UnicodeLowerInterceptor.Instance);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasDbFunction(typeof(SupermarketContext).GetMethod(nameof(UnicodeLower))!)
+            .HasName(UnicodeLowerInterceptor.FunctionName);
+
         modelBuilder.Entity<Category>(entity =>
         {
             entity.Property(c => c.Name).HasMaxLength(100).IsRequired();

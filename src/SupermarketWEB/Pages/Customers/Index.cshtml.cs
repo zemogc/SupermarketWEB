@@ -25,12 +25,12 @@ public class IndexModel(SupermarketContext context) : PageModel
 
         if (!string.IsNullOrWhiteSpace(Search))
         {
-            var term = Search.Trim().ToLower();
+            var term = Search.Trim().ToLowerInvariant();
             query = query.Where(c =>
-                c.DocumentNumber.ToLower().Contains(term) ||
-                c.FirstName.ToLower().Contains(term) ||
-                c.LastName.ToLower().Contains(term) ||
-                (c.Email != null && c.Email.ToLower().Contains(term)));
+                SupermarketContext.UnicodeLower(c.DocumentNumber).Contains(term) ||
+                SupermarketContext.UnicodeLower(c.FirstName).Contains(term) ||
+                SupermarketContext.UnicodeLower(c.LastName).Contains(term) ||
+                (c.Email != null && SupermarketContext.UnicodeLower(c.Email).Contains(term)));
         }
 
         var ordered = query.OrderBy(c => c.LastName).ThenBy(c => c.FirstName);

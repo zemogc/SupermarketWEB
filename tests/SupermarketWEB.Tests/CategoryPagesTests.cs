@@ -46,6 +46,22 @@ public class CategoryPagesTests(SupermarketWebFactory factory) : IClassFixture<S
         Assert.Contains("Ya existe una categoría con este nombre.", await response.ReadHtmlAsync());
     }
 
+    [Theory]
+    [InlineData("ñame")]
+    [InlineData("ÑAME")]
+    public async Task Index_SearchIgnoresCaseOfAccentedLetters(string search)
+    {
+        // lower() de SQLite no convierte «Ñ»: buscar «ñame» no encontraba «Ñame».
+        var client = await CreateAuthenticatedClientAsync();
+        var name = $"Ñame {Guid.NewGuid():N}";
+        await client.SubmitFormAsync("/Categories/Create", new Dictionary<string, string> { ["Category.Name"] = name });
+        await client.GetHtmlAsync("/Categories"); // consume el aviso «categoría creada», que también lleva el nombre
+
+        var html = await client.GetHtmlAsync($"/Categories?Search={Uri.EscapeDataString(search)}");
+
+        Assert.Contains(name, html);
+    }
+
     [Fact]
     public async Task Create_WithoutName_ShowsValidationError()
     {

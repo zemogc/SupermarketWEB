@@ -34,8 +34,8 @@ public class IndexModel(SupermarketContext context) : PageModel
 
         if (!string.IsNullOrWhiteSpace(Search))
         {
-            var term = Search.Trim().ToLower();
-            query = query.Where(p => p.Name.ToLower().Contains(term));
+            var term = Search.Trim().ToLowerInvariant();
+            query = query.Where(p => SupermarketContext.UnicodeLower(p.Name).Contains(term));
         }
 
         if (CategoryId is not null)
