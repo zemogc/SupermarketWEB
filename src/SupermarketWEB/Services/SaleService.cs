@@ -127,6 +127,18 @@ public class SaleService(SupermarketContext context, InventoryService inventory,
 
         await using var transaction = await context.Database.BeginTransactionAsync();
 
+        // Marca la venta como anulada solo si sigue completada: si otra anulación se confirmó
+        // después de la lectura anterior, no se actualiza ninguna fila y el stock no se devuelve dos veces.
+        var claimed = await context.Sales
+            .Where(s => s.Id == saleId && s.Status == SaleStatus.Completed)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, SaleStatus.Cancelled));
+
+        if (claimed == 0)
+        {
+            await transaction.RollbackAsync();
+            return ServiceResult<Sale>.Failure("La venta ya estaba anulada.");
+        }
+
         foreach (var item in sale.Items)
         {
             // Sumar nunca deja el stock negativo, así que el resultado solo es nulo si el

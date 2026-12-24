@@ -187,6 +187,25 @@ public sealed class SaleServiceTests : IDisposable
         Assert.Equal(10, StockOf(_milk));
     }
 
+    [Fact]
+    public async Task Cancel_WhenAnotherCancellationWinsTheRace_DoesNotRestoreStockTwice()
+    {
+        var sale = (await _service.RegisterAsync(Request(new SaleLineRequest(_milk.Id, 4)))).Value!;
+
+        // Otra sesión anula la misma venta después de que esta la leyó como completada.
+        using var racingContext = new SupermarketContext(new DbContextOptionsBuilder<SupermarketContext>()
+            .UseSqlite(_connection)
+            .AddInterceptors(new ConcurrentCancellationInterceptor(sale.Id, _milk.Id, units: 4))
+            .Options);
+
+        var result = await CreateService(racingContext).CancelAsync(sale.Id, _cashier.Id);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("La venta ya estaba anulada.", result.Errors);
+        Assert.Equal(10, StockOf(_milk));
+        Assert.Equal(0, await _context.StockMovements.CountAsync(m => m.Type == StockMovementType.SaleCancellation));
+    }
+
     public void Dispose()
     {
         _context.Dispose();
@@ -219,6 +238,33 @@ public sealed class SaleServiceTests : IDisposable
                 steal.Transaction = command.Transaction;
                 steal.CommandText = $"UPDATE \"Products\" SET \"Stock\" = 0 WHERE \"Id\" = {productId}";
                 await steal.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            return result;
+        }
+    }
+    /// <summary>
+    /// Al abrir la transacción de la anulación, confirma antes otra anulación de la misma venta
+    /// (estado y devolución del stock), como lo haría un administrador desde otra pestaña.
+    /// </summary>
+    private sealed class ConcurrentCancellationInterceptor(int saleId, int productId, int units) : DbTransactionInterceptor
+    {
+        private bool _done;
+
+        public override async ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(
+            DbConnection connection,
+            TransactionStartingEventData eventData,
+            InterceptionResult<DbTransaction> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (!_done)
+            {
+                _done = true;
+                await using var cancel = connection.CreateCommand();
+                cancel.CommandText =
+                    $"UPDATE \"Sales\" SET \"Status\" = 'Cancelled' WHERE \"Id\" = {saleId}; " +
+                    $"UPDATE \"Products\" SET \"Stock\" = \"Stock\" + {units} WHERE \"Id\" = {productId};";
+                await cancel.ExecuteNonQueryAsync(cancellationToken);
             }
 
             return result;
