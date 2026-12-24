@@ -150,6 +150,18 @@ public class SalePagesTests(SupermarketWebFactory factory) : IClassFixture<Super
         Assert.Contains("No hay ventas en el periodo seleccionado.", pastHtml);
     }
 
+    [Theory]
+    [InlineData("/Sales?To=9999-12-31")]
+    [InlineData("/Sales?From=0001-01-01&To=9999-12-31")]
+    public async Task Index_WithExtremeDates_DoesNotFail(string url)
+    {
+        var client = await CreateAuthenticatedClientAsync();
+
+        var response = await client.GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Fact]
     public async Task DeleteProduct_WithSales_IsBlocked()
     {

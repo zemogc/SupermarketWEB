@@ -43,7 +43,7 @@ public class IndexModel(SupermarketContext context, TimeProvider timeProvider) :
 
         if (To is { } to)
         {
-            var toUtc = timeProvider.StartOfDayUtc(to.AddDays(1));
+            var toUtc = timeProvider.EndOfDayUtc(to);
             query = query.Where(s => s.CreatedAtUtc < toUtc);
         }
 

@@ -28,6 +28,15 @@ public static class LocalTime
         return DateTime.SpecifyKind(midnight - zone.GetUtcOffset(midnight.AddTicks(-1)), DateTimeKind.Utc);
     }
 
+    /// <summary>
+    /// Instante UTC en el que termina el día local indicado (límite exclusivo). El último día
+    /// representable no tiene día siguiente, así que su fin es <see cref="DateTime.MaxValue"/>.
+    /// </summary>
+    public static DateTime EndOfDayUtc(this TimeProvider timeProvider, DateOnly day) =>
+        day == DateOnly.MaxValue
+            ? DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc)
+            : timeProvider.StartOfDayUtc(day.AddDays(1));
+
     public static DateTime ToLocal(this TimeProvider timeProvider, DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), timeProvider.LocalTimeZone);
 }
