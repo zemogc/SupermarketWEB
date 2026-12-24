@@ -161,7 +161,7 @@ public class ReportService(SupermarketContext context, TimeProvider timeProvider
     private IQueryable<Sale> CompletedSales(DateOnly from, DateOnly to)
     {
         var fromUtc = timeProvider.StartOfDayUtc(from);
-        var toUtc = timeProvider.StartOfDayUtc(to.AddDays(1));
+        var toUtc = timeProvider.EndOfDayUtc(to);
 
         return context.Sales
             .AsNoTracking()

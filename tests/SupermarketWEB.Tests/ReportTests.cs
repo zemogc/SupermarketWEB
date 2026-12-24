@@ -222,6 +222,20 @@ public class ReportPagesTests(SupermarketWebFactory factory) : IClassFixture<Sup
         Assert.Contains(",Consumidor final,Efectivo,Administrador,Pan tajado,2,6800.00,13600.00,,\r\n", csv);
     }
 
+    [Theory]
+    [InlineData("/Reports?To=0001-01-01")]
+    [InlineData("/Reports?To=9999-12-31")]
+    [InlineData("/Reports?handler=Export&From=0001-01-01&To=9999-12-31")]
+    public async Task Report_WithExtremeDates_DoesNotFail(string url)
+    {
+        var client = factory.CreateBrowserClient();
+        await client.LoginAsync();
+
+        var response = await client.GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Fact]
     public async Task Reports_AreDeniedToCashiers()
     {

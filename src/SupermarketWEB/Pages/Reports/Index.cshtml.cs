@@ -48,7 +48,7 @@ public class IndexModel(ReportService reportService, TimeProvider timeProvider) 
     private (DateOnly From, DateOnly To) ResolveRange()
     {
         var to = To ?? timeProvider.Today();
-        var from = From ?? to.AddDays(-(DefaultRangeDays - 1));
+        var from = From ?? DateOnly.FromDayNumber(Math.Max(0, to.DayNumber - (DefaultRangeDays - 1)));
 
         if (from > to)
         {
