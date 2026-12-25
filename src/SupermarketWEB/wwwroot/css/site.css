@@ -75,11 +75,25 @@ a.stat-card:hover {
   accent-color: var(--bs-success);
 }
 
+/* Blanco al 85 % sobre el verde de la barra queda en 3.7:1; blanco puro alcanza 4.5:1.
+   El enlace activo se sigue distinguiendo por el peso y por aria-current. */
 .navbar-dark .navbar-nav .nav-link {
-  color: rgba(255, 255, 255, .85);
+  color: #fff;
 }
 
 .navbar-dark .navbar-nav .nav-link.active {
   color: #fff;
   font-weight: 600;
+}
+
+/* La insignia de rol (verde sobre gris claro) queda en 4.3:1 con el verde de Bootstrap. */
+.navbar .badge.bg-light.text-success {
+  color: #146c43 !important;
+}
+
+/* El azul de enlace de Bootstrap (#0d6efd) baja de 4.5:1 sobre los fondos grises de
+   pies de tarjeta y avisos claros: se usa su tono de hover, algo más oscuro. */
+.card-footer a:not(.btn),
+.alert-light a:not(.btn) {
+  color: #0a58ca;
 }
