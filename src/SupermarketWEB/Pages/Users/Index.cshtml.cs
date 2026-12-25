@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +41,12 @@ public class IndexModel(SupermarketContext context, TimeProvider timeProvider) :
 
         if (user.Role != role)
         {
+            if (user.Role == UserRole.Admin && user.IsActive && !await RemoveActiveAdminAsync(id, u => u.Role, role))
+            {
+                TempData["ErrorMessage"] = LastAdminMessage;
+                return RedirectToPage();
+            }
+
             user.Role = role;
             user.SecurityStamp = Models.User.NewSecurityStamp(); // cierra sus sesiones abiertas
             await context.SaveChangesAsync();
@@ -66,6 +73,12 @@ public class IndexModel(SupermarketContext context, TimeProvider timeProvider) :
 
         if (user.IsActive != active)
         {
+            if (!active && user.Role == UserRole.Admin && !await RemoveActiveAdminAsync(id, u => u.IsActive, false))
+            {
+                TempData["ErrorMessage"] = LastAdminMessage;
+                return RedirectToPage();
+            }
+
             user.IsActive = active;
             user.SecurityStamp = Models.User.NewSecurityStamp();
             await context.SaveChangesAsync();
@@ -78,4 +91,19 @@ public class IndexModel(SupermarketContext context, TimeProvider timeProvider) :
     }
 
     public DateTime ToLocal(DateTime utc) => timeProvider.ToLocal(utc);
+
+    private const string LastAdminMessage = "Debe quedar al menos un administrador activo.";
+
+    /// <summary>
+    /// Quita a un administrador activo su rol o su acceso solo si queda otro administrador activo, en una
+    /// sola sentencia. Comprobar solo la cuenta propia no bastaba: dos administradores que se degradaban
+    /// (o desactivaban) el uno al otro a la vez dejaban el sistema sin ninguno.
+    /// </summary>
+    private async Task<bool> RemoveActiveAdminAsync<T>(int id, Expression<Func<User, T>> property, T value)
+    {
+        var updated = await context.Users
+            .Where(u => u.Id == id && context.Users.Any(o => o.Id != id && o.Role == UserRole.Admin && o.IsActive))
+            .ExecuteUpdateAsync(s => s.SetProperty(property, value));
+        return updated == 1;
+    }
 }
