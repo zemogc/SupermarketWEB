@@ -58,6 +58,26 @@ public class ProductPagesTests(SupermarketWebFactory factory) : IClassFixture<Su
     }
 
     [Fact]
+    public async Task Create_WithInitialStockAboveInventoryLimit_ShowsErrorAndDoesNotCreate()
+    {
+        var client = await CreateAuthenticatedClientAsync();
+        var name = $"Stock enorme {Guid.NewGuid():N}";
+
+        // Con int.MaxValue, la siguiente entrada de mercancía desbordaba el stock (negativo o error 500).
+        var response = await client.SubmitFormAsync("/Products/Create", new Dictionary<string, string>
+        {
+            ["Product.Name"] = name,
+            ["Product.CategoryId"] = (await AnyCategoryIdAsync()).ToString(),
+            ["Product.Price"] = "100",
+            ["Product.Stock"] = int.MaxValue.ToString(),
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("El stock inicial debe estar entre 0 y", await response.ReadHtmlAsync());
+        Assert.False(await factory.WithContextAsync(db => db.Products.AnyAsync(p => p.Name == name)));
+    }
+
+    [Fact]
     public async Task Create_WithUnknownCategory_ShowsError()
     {
         var client = await CreateAuthenticatedClientAsync();

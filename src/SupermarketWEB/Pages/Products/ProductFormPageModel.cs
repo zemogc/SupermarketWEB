@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SupermarketWEB.Data;
 using SupermarketWEB.Models;
+using SupermarketWEB.Services;
 
 namespace SupermarketWEB.Pages.Products;
 
@@ -42,6 +43,15 @@ public abstract class ProductFormPageModel(SupermarketContext context) : PageMod
         }
 
         product.Name = product.Name.Trim();
+
+        // Las entradas y los ajustes trabajan hasta MaxQuantity; un stock inicial cercano a
+        // int.MaxValue desbordaba en la siguiente entrada de mercancía.
+        if (includeInitialStock && product.Stock > InventoryService.MaxQuantity)
+        {
+            ModelState.AddModelError(
+                "Product.Stock", $"El stock inicial debe estar entre 0 y {InventoryService.MaxQuantity:N0}.");
+            return false;
+        }
 
         if (!await Context.Categories.AnyAsync(c => c.Id == product.CategoryId))
         {
