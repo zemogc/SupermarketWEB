@@ -15,3 +15,21 @@ document.addEventListener('click', (event) => {
         window.print();
     }
 });
+
+// Bootstrap 5.1.0 cierra el menú desplegable con Escape, pero si el foco estaba en una de
+// sus opciones lo deja en <body>: se devuelve al botón que abrió el menú.
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') {
+        return;
+    }
+    const menu = event.target.closest?.('.dropdown-menu');
+    const toggle = menu?.parentElement.querySelector('[data-bs-toggle="dropdown"]');
+    if (toggle) {
+        setTimeout(() => {
+            const active = document.activeElement;
+            if (!menu.classList.contains('show') && (active === document.body || menu.contains(active))) {
+                toggle.focus();
+            }
+        });
+    }
+}, true);

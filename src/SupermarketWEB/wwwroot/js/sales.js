@@ -57,8 +57,14 @@
         }
 
         const row = button.closest('[data-line]');
-        if (rows().length > 1) {
+        const list = rows();
+        if (list.length > 1) {
+            // El botón pulsado desaparece con su fila: el foco pasa a la fila vecina
+            // en lugar de caer en <body> (con teclado se perdía el sitio en el formulario).
+            const index = list.indexOf(row);
+            const neighbor = list[index + 1] ?? list[index - 1];
             row.remove();
+            neighbor.querySelector('[data-product]').focus();
         } else {
             row.querySelector('[data-product]').value = '';
             row.querySelector('[data-quantity]').value = '1';
