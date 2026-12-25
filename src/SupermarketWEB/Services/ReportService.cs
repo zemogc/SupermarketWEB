@@ -9,7 +9,11 @@ namespace SupermarketWEB.Services;
 /// <param name="CostedRevenue">Ingresos de las líneas con costo conocido (base del margen).</param>
 public record SalesSummary(int SaleCount, int UnitCount, decimal Revenue, decimal GrossProfit = 0, decimal CostedRevenue = 0)
 {
-    public decimal AverageTicket => SaleCount == 0 ? 0 : Math.Round(Revenue / SaleCount, 2);
+    /// <summary>
+    /// Redondeo comercial (el medio centavo sube), como el resto de montos; Math.Round por
+    /// defecto redondea al par y mostraba 125,12 para 1.001 entre 8 ventas.
+    /// </summary>
+    public decimal AverageTicket => SaleCount == 0 ? 0 : Math.Round(Revenue / SaleCount, 2, MidpointRounding.AwayFromZero);
 
     public decimal? Margin => CostedRevenue == 0 ? null : GrossProfit / CostedRevenue;
 

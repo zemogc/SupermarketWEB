@@ -103,6 +103,17 @@ public sealed class ReportServiceTests : IDisposable
             d => Assert.Equal(new DateOnly(2026, 3, 10), d.Day));
     }
 
+    [Theory]
+    [InlineData(8, 1001, 125.13)] // 125,125: el medio centavo sube, como en el resto de montos
+    [InlineData(8, 1003, 125.38)] // 125,375
+    [InlineData(3, 1000, 333.33)]
+    public void AverageTicket_RoundsHalfCentAwayFromZero(int saleCount, int revenue, double expected)
+    {
+        var summary = new SalesSummary(saleCount, saleCount, revenue);
+
+        Assert.Equal((decimal)expected, summary.AverageTicket);
+    }
+
     [Fact]
     public async Task Report_WithoutSales_ReturnsZeroes()
     {
