@@ -52,7 +52,21 @@ public class RegisterModel(SupermarketContext context, IPasswordHasher<User> pas
         user.PasswordHash = passwordHasher.HashPassword(user, Input.Password);
 
         context.Users.Add(user);
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Doble envío o registro simultáneo: el índice único rechazó el segundo guardado.
+            if (!await context.Users.AsNoTracking().AnyAsync(u => u.Email == email))
+            {
+                throw;
+            }
+
+            ModelState.AddModelError("Input.Email", "Ya existe una cuenta con este correo.");
+            return Page();
+        }
 
         await CookieSignIn.SignInAsync(HttpContext, user, isPersistent: false);
         TempData["StatusMessage"] = $"Bienvenido, {user.FullName}.";
