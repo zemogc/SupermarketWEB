@@ -60,6 +60,22 @@ public class CustomerAndPayModePagesTests(SupermarketWebFactory factory) : IClas
         Assert.Contains("La fecha de nacimiento no puede estar en el futuro.", await response.ReadHtmlAsync());
     }
 
+    [Theory]
+    // «26» en el año del campo de fecha queda como el año 0026: se guardaba un cliente de 2.000 años.
+    [InlineData("0026-12-31")]
+    [InlineData("1800-01-01")]
+    public async Task CreateCustomer_WithImpossiblyOldBirthday_ShowsError(string birthday)
+    {
+        var client = await CreateAuthenticatedClientAsync();
+        var document = $"OLD-{Random.Shared.Next(100000, 999999)}";
+
+        var response = await client.SubmitFormAsync("/Customers/Create", CustomerForm(document, birthday));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("La fecha de nacimiento no es válida.", await response.ReadHtmlAsync());
+        Assert.False(await factory.WithContextAsync(db => db.Customers.AnyAsync(c => c.DocumentNumber == document)));
+    }
+
     [Fact]
     public async Task CustomerIndex_SearchesByDocumentAndName()
     {

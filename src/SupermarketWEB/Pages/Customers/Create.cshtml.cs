@@ -4,7 +4,7 @@ using SupermarketWEB.Models;
 
 namespace SupermarketWEB.Pages.Customers;
 
-public class CreateModel(SupermarketContext context) : CustomerFormPageModel(context)
+public class CreateModel(SupermarketContext context, TimeProvider timeProvider) : CustomerFormPageModel(context, timeProvider)
 {
     public void OnGet()
     {

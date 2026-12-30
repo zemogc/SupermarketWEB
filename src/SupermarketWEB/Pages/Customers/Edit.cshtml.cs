@@ -4,7 +4,7 @@ using SupermarketWEB.Data;
 
 namespace SupermarketWEB.Pages.Customers;
 
-public class EditModel(SupermarketContext context) : CustomerFormPageModel(context)
+public class EditModel(SupermarketContext context, TimeProvider timeProvider) : CustomerFormPageModel(context, timeProvider)
 {
     public async Task<IActionResult> OnGetAsync(int id)
     {
